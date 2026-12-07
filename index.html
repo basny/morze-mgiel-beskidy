@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morze Mgieł · Beskid Śląski</title>
+<meta name="description" content="Prognoza morza mgieł (inwersji) i zorzy polarnej dla Beskidu Śląskiego.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌫️</text></svg>">
+<style>
+  :root{
+    --bg:#0e1420; --card:#161e2d; --line:#26324a; --txt:#e6ebf3; --mute:#8b97ad;
+    --hi:#ffd27a; --ok:#7fd6a8; --mid:#e8c46a; --low:#5d6b85; --kp:#8fd0ff; --storm:#ff8a7a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);
+    background:radial-gradient(1200px 500px at 50% -200px,#2a3b5c 0%,transparent 70%),var(--bg);min-height:100vh}
+  main{max-width:960px;margin:0 auto;padding:28px 16px 60px}
+  header h1{margin:0;font-size:28px;letter-spacing:.3px}
+  header p{margin:4px 0 0;color:var(--mute)}
+  h2{font-size:17px;margin:34px 0 12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:1px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .ev .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .ev .when{font-weight:600}
+  .ev .when small{display:block;color:var(--mute);font-weight:400}
+  .score{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+  .bar{height:6px;border-radius:3px;background:var(--line);margin:8px 0 10px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:3px}
+  .meta{color:var(--mute);font-size:13.5px}
+  .meta b{color:var(--txt);font-weight:600}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin-right:4px}
+  details{margin-top:8px}
+  summary{cursor:pointer;color:var(--mute);font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--mute);font-weight:500}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .best{border-color:#6b5a2e;box-shadow:0 0 0 1px #6b5a2e inset}
+  #kpchart{display:flex;align-items:flex-end;gap:2px;height:140px;padding-top:10px;position:relative}
+  #kpchart .b{flex:1;min-width:3px;border-radius:2px 2px 0 0;position:relative}
+  #kpchart .b:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
+    background:#000c;padding:3px 6px;border-radius:6px;font-size:12px;white-space:nowrap;z-index:2}
+  .thr{position:absolute;left:0;right:0;border-top:1px dashed var(--storm);opacity:.6;font-size:11px;color:var(--storm)}
+  .now{position:absolute;top:0;bottom:0;border-left:1px solid var(--hi);opacity:.7}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  .kpnow{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:6px}
+  .kpnow div{font-size:13px;color:var(--mute)} .kpnow b{display:block;font-size:24px;color:var(--txt)}
+  footer{margin-top:40px;color:var(--mute);font-size:12.5px}
+  .err{color:var(--storm)}
+  .muted{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🌫️ Morze Mgieł · Beskid Śląski</h1>
+    <p>Prognoza inwersji na wschód i zachód słońca + aktywność zorzy. <span id="upd" class="muted"></span></p>
+  </header>
+
+  <h2>Najbliższe okazje</h2>
+  <div id="events" class="grid"><div class="card muted">Ładowanie…</div></div>
+
+  <h2>Zorza · indeks Kp</h2>
+  <div class="card">
+    <div class="kpnow" id="kpnow"></div>
+    <div id="kpchart"></div>
+    <div class="legend">
+      <span><i style="background:var(--low)"></i>obserwowany</span>
+      <span><i style="background:var(--kp)"></i>prognoza</span>
+      <span><i style="background:var(--storm)"></i>Kp ≥ 5 (burza)</span>
+      <span>── próg alertu Kp 6</span>
+    </div>
+    <div id="aurora" class="meta" style="margin-top:10px"></div>
+  </div>
+
+  <footer>
+    Score 0–100 łączy zgodność modeli (ICON-EU, ECMWF, GFS, ARPEGE, UKMO), wysokość górnej granicy mgły względem szczytu,
+    zachmurzenie i wiatr. „Najlepszy” szczyt = najwyższy score, „najpewniejszy” = największy zapas nad mgłą.
+    Dane odświeżane co godzinę. Prognoza, nie gwarancja.
+  </footer>
+</main>
+
+<script>
+const SB_URL = "https://tlnbyamqdthlsxwbcjih.supabase.co";
+const SB_KEY = "sb_publishable_hDghahGeHIBEOyX_gGBlgg_PfIhyj4b"; // klucz publiczny (tylko odczyt)
+const TZ = "Europe/Warsaw";
+
+const fmtDay = d => new Intl.DateTimeFormat("pl-PL",{weekday:"long",day:"numeric",month:"long",timeZone:TZ}).format(new Date(d));
+const fmtTime = d => new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit",timeZone:TZ}).format(new Date(d));
+const fmtDT = d => new Intl.DateTimeFormat("pl-PL",{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit",timeZone:TZ}).format(new Date(d));
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col = s => s>=70?"var(--ok)":s>=50?"var(--hi)":s>=30?"var(--mid)":"var(--low)";
+const r = (v,d=0) => v==null?"–":Number(v).toFixed(d);
+
+async function load(){
+  const res = await fetch(SB_URL+"/rest/v1/rpc/mgla_public",{
+    method:"POST",
+    headers:{apikey:SB_KEY,"Content-Type":"application/json"},
+    body:"{}"
+  });
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  return res.json();
+}
+
+function renderEvents(data){
+  const now = Date.now();
+  const evs = data.events.filter(e => new Date(e.event_time).getTime() > now - 3*3600e3);
+  const box = document.getElementById("events");
+  if(!evs.length){ box.innerHTML = '<div class="card muted">Brak prognoz na najbliższe dni.</div>'; return; }
+  const maxScore = Math.max(...evs.map(e=>+e.score||0));
+  box.innerHTML = evs.map(e=>{
+    const s = +e.score||0;
+    const peaks = data.peaks.filter(p=>p.event_time===e.event_time);
+    const rows = peaks.map(p=>`<tr><td>${esc(p.peak)}${p.family?" 👪":""}</td><td class="n">${p.elev_m}</td>
+      <td class="n">${r(p.margin_m)}</td><td class="n">${r(p.score)}</td><td class="n">${p.drive_min}+${p.walk_min}′</td></tr>`).join("");
+    const icon = e.kind==="wschód"?"🌅":"🌇";
+    return `<div class="card ev ${s===maxScore&&s>=50?"best":""}">
+      <div class="top">
+        <div class="when">${icon} ${esc(e.kind)} · ${fmtTime(e.event_time)}<small>${fmtDay(e.event_time)}</small></div>
+        <div class="score" style="color:${col(s)}">${r(s)}</div>
+      </div>
+      <div class="bar"><i style="width:${Math.min(100,s)}%;background:${col(s)}"></i></div>
+      <div class="meta">
+        Górna granica mgły: <b>${e.top_min!=null?`${e.top_min}–${e.top_max} m`:"brak warstwy"}</b>
+        <span class="tag">${esc(e.agreement||"")}</span><br>
+        ${e.best_peak?`Najlepszy: <b>${esc(e.best_peak)}</b>`:""}${e.safest_peak?` · najpewniejszy: <b>${esc(e.safest_peak)}</b>`:""}
+        ${!e.best_peak?"Żaden szczyt nie wystaje pewnie nad mgłę.":""}<br>
+        Modele z warstwą: ${e.n_layer}/${e.n_fine} · T ${r(e.t2m,1)}°C · wiatr ${r(e.wind10)} km/h · chmury śr./wys. ${r(e.cc_mid)}/${r(e.cc_high)}%
+      </div>
+      ${rows?`<details><summary>Szczyty (${peaks.length})</summary>
+        <table><tr><th>Szczyt</th><th>m</th><th>zapas</th><th>score</th><th>dojazd</th></tr>${rows}</table></details>`:""}
+      ${e.tops?`<details><summary>Modele</summary><div class="meta">${esc(e.tops).replaceAll(", ","<br>")}</div></details>`:""}
+    </div>`;
+  }).join("");
+}
+
+function renderKp(data){
+  const rank = {observed:0,estimated:1,nowcast:2,predicted:3};
+  const by = new Map();
+  for(const k of data.kp){
+    const t = new Date(k.t).getTime();
+    const cur = by.get(t);
+    if(!cur || rank[k.kind] < rank[cur.kind]) by.set(t,{t,kp:+k.kp,kind:k.kind});
+  }
+  const pts = [...by.values()].sort((a,b)=>a.t-b.t);
+  const chart = document.getElementById("kpchart");
+  if(!pts.length){ chart.innerHTML='<span class="muted">Brak danych Kp.</span>'; return; }
+  const MAX = 9, now = Date.now();
+  chart.innerHTML = pts.map(p=>{
+    const c = p.kp>=5?"var(--storm)":(p.kind==="predicted"?"var(--kp)":"var(--low)");
+    return `<div class="b" style="height:${Math.max(3,p.kp/MAX*100)}%;background:${c}" data-t="${fmtDT(p.t)} · Kp ${p.kp.toFixed(1)}"></div>`;
+  }).join("") + `<div class="thr" style="bottom:${6/MAX*100}%">Kp 6</div>`;
+  const i = pts.findIndex(p=>p.t>now);
+  if(i>0){ const nw=document.createElement("div"); nw.className="now"; nw.style.left=(i/pts.length*100)+"%"; chart.appendChild(nw); }
+  const past = pts.filter(p=>p.t<=now), fut = pts.filter(p=>p.t>now);
+  const last = past.at(-1), peak = fut.reduce((a,b)=>!a||b.kp>a.kp?b:a,null);
+  document.getElementById("kpnow").innerHTML =
+    `<div>Teraz<b>${last?last.kp.toFixed(1):"–"}</b></div>`+
+    `<div>Max prognozy<b>${peak?peak.kp.toFixed(1):"–"}</b>${peak?fmtDT(peak.t):""}</div>`;
+  const au = data.aurora||[];
+  document.getElementById("aurora").innerHTML = au.length
+    ? "Ostatnie alerty zorzowe: "+au.map(a=>`<b>${esc(a.night)}</b> Kp ${r(a.kp,1)}, chmury ${a.clouds??"–"}%`).join(" · ")
+    : "Brak alertów zorzowych w ostatnich 14 dniach (alert gdy Kp ≥ 6 i zachmurzenie ≤ 40%).";
+}
+
+load().then(d=>{
+  document.getElementById("upd").textContent = "Stan: "+fmtDT(d.generated_at)+".";
+  renderEvents(d); renderKp(d);
+}).catch(e=>{
+  document.getElementById("events").innerHTML = `<div class="card err">Nie udało się pobrać danych (${esc(e.message)}).</div>`;
+});
+</script>
+</body>
+</html>
