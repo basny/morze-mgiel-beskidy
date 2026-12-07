@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<script src="vendor/leaflet/leaflet.js"></script>
 <title>Morze Mgieł · Beskid Śląski</title>
 <meta name="description" content="Prognoza morza mgieł (inwersji) i zorzy polarnej dla Beskidu Śląskiego.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌫️</text></svg>">
@@ -49,6 +51,18 @@
   footer{margin-top:40px;color:var(--mute);font-size:12.5px}
   .err{color:var(--storm)}
   .muted{color:var(--mute)}
+  .diary{display:grid;gap:14px}
+  .diary .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:10px 0}
+  .diary .ph img{width:100%;height:240px;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in}
+  .stats{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+  .stats b{display:block;font-size:18px;color:var(--txt)}
+  #map{height:380px;border-radius:14px;border:1px solid var(--line);margin-bottom:14px;background:#0b111b}
+  .leaflet-popup-content{margin:8px;font:13px/1.4 system-ui,sans-serif}
+  .leaflet-popup-content img{width:200px;border-radius:6px;display:block;margin-bottom:4px}
+  .prof{width:100%;height:60px;margin-top:8px}
+  .onmap{cursor:pointer;color:var(--kp);font-size:13px}
+  #lb{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
+  #lb img{max-width:96vw;max-height:94vh;border-radius:8px}
 </style>
 </head>
 <body>
@@ -73,6 +87,11 @@
     </div>
     <div id="aurora" class="meta" style="margin-top:10px"></div>
   </div>
+
+  <h2>Dziennik podróży</h2>
+  <div id="map"></div>
+  <div id="diary" class="diary"><div class="card muted">Ładowanie…</div></div>
+  <div id="lb" onclick="this.style.display='none'"><img alt=""></div>
 
   <footer>
     Score 0–100 łączy zgodność modeli (ICON-EU, ECMWF, GFS, ARPEGE, UKMO), wysokość górnej granicy mgły względem szczytu,
@@ -170,6 +189,58 @@ load().then(d=>{
 }).catch(e=>{
   document.getElementById("events").innerHTML = `<div class="card err">Nie udało się pobrać danych (${esc(e.message)}).</div>`;
 });
+
+const hm = m => m==null?"–":`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
+function profSvg(pr){
+  if(!pr||pr.length<2) return "";
+  const W=600,H=60,xs=pr.map(p=>p[0]),hs=pr.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),h0=Math.min(...hs),h1=Math.max(...hs);
+  const pt=p=>`${((p[0]-x0)/(x1-x0)*W).toFixed(1)},${(H-4-(p[1]-h0)/(h1-h0||1)*(H-14)).toFixed(1)}`;
+  return `<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <polygon points="0,${H} ${pr.map(pt).join(" ")} ${W},${H}" fill="#8fd0ff22"/>
+    <polyline points="${pr.map(pt).join(" ")}" fill="none" stroke="var(--kp)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <text x="4" y="11" fill="#8b97ad" font-size="11">${h1} m n.p.m.</text>
+    <text x="4" y="${H-4}" fill="#8b97ad" font-size="11">${h0} m</text></svg>`;
+}
+fetch("dziennik/wpisy.json",{cache:"no-cache"}).then(r=>r.json()).then(list=>{
+  list.sort((a,b)=>b.data.localeCompare(a.data));
+  let map=null; const bounds=[];
+  if(window.L){
+    map=L.map("map",{scrollWheelZoom:false});
+    L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:16,attribution:'© OpenStreetMap, SRTM · © OpenTopoMap'}).addTo(map);
+  } else document.getElementById("map").remove();
+  document.getElementById("diary").innerHTML = list.map((w,i)=>{
+    const s=w.strava, z0=(w.zdjecia||[]).find(z=>z.lat);
+    if(map){
+      if(w.trasa){ const pl=L.polyline(w.trasa,{color:"#ffd27a",weight:3,opacity:.8}).addTo(map); bounds.push(...w.trasa); }
+      const places=new Map();
+      for(const z of w.zdjecia||[]) if(z.lat){ const k=z.lat+","+z.lon; (places.get(k)||places.set(k,[]).get(k)).push(z); }
+      for(const zs of places.values()){
+        const z=zs[0]; bounds.push([z.lat,z.lon]);
+        L.circleMarker([z.lat,z.lon],{radius:8,color:"#fff",weight:2,fillColor:"#ff8a7a",fillOpacity:1}).addTo(map)
+          .bindPopup(`<img src="${esc(z.src)}" alt=""><b>${esc(w.tytul)}</b><br>${fmtDay(w.data+"T12:00:00")}<br>📷 ${zs.length} zdj. · ${z.npm??"–"} m n.p.m.`);
+      }
+    }
+    return `<div class="card" id="w${i}">
+      <div class="when"><b>${esc(w.tytul)}</b> <small class="muted">· ${fmtDay(w.data+"T12:00:00")}</small></div>
+      ${w.opis?`<div class="meta">${esc(w.opis)}</div>`:""}
+      <div class="ph">${(w.zdjecia||[]).map(z=>`<img src="${esc(z.src)}" alt="${esc(z.alt)}" loading="lazy">`).join("")}</div>
+      ${z0?`<div class="meta">📷 ${z0.npm??"–"} m n.p.m. ${map?`· <span class="onmap" data-lat="${z0.lat}" data-lon="${z0.lon}">pokaż na mapie</span>`:""}</div>`:""}
+      ${s?`<div class="stats" style="margin-top:8px">
+        <div>Start<b>${esc(s.start)}</b></div>
+        <div>Dystans<b>${r(s.dystans_km,1)} km</b></div>
+        <div>Przewyższenie<b>${r(s.przewyzszenie_m)} m</b></div>
+        ${w.max_npm?`<div>Najwyżej<b>${w.max_npm} m</b></div>`:""}
+        <div>Czas ruchu<b>${hm(s.czas_ruchu_min)}</b></div>
+        <div>Temp.<b>${r(s.temp_c,1)}°C</b></div>
+        <div style="align-self:end">📍 Strava · ${esc(s.typ)}</div></div>`:""}
+      ${profSvg(w.profil)}
+    </div>`;
+  }).join("") || '<div class="card muted">Brak wpisów.</div>';
+  if(map){ bounds.length?map.fitBounds(bounds,{padding:[30,30],maxZoom:14}):map.setView([49.69,19.03],11); }
+  document.querySelectorAll("#diary .ph img").forEach(i=>i.onclick=()=>{const lb=document.getElementById("lb");lb.querySelector("img").src=i.src;lb.style.display="flex";});
+  document.querySelectorAll(".onmap").forEach(e=>e.onclick=()=>{map.setView([+e.dataset.lat,+e.dataset.lon],15);document.getElementById("map").scrollIntoView({behavior:"smooth"});});
+}).catch(e=>{console.error(e);document.getElementById("diary").innerHTML='<div class="card muted">Nie udało się wczytać dziennika.</div>';});
 </script>
 </body>
 </html>
