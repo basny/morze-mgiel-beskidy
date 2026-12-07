@@ -49,6 +49,13 @@
   footer{margin-top:40px;color:var(--mute);font-size:12.5px}
   .err{color:var(--storm)}
   .muted{color:var(--mute)}
+  .diary{display:grid;gap:14px}
+  .diary .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:10px 0}
+  .diary .ph img{width:100%;height:240px;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in}
+  .stats{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+  .stats b{display:block;font-size:18px;color:var(--txt)}
+  #lb{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out}
+  #lb img{max-width:96vw;max-height:94vh;border-radius:8px}
 </style>
 </head>
 <body>
@@ -73,6 +80,10 @@
     </div>
     <div id="aurora" class="meta" style="margin-top:10px"></div>
   </div>
+
+  <h2>Dziennik</h2>
+  <div id="diary" class="diary"><div class="card muted">Ładowanie…</div></div>
+  <div id="lb" onclick="this.style.display='none'"><img alt=""></div>
 
   <footer>
     Score 0–100 łączy zgodność modeli (ICON-EU, ECMWF, GFS, ARPEGE, UKMO), wysokość górnej granicy mgły względem szczytu,
@@ -170,6 +181,27 @@ load().then(d=>{
 }).catch(e=>{
   document.getElementById("events").innerHTML = `<div class="card err">Nie udało się pobrać danych (${esc(e.message)}).</div>`;
 });
+
+const hm = m => m==null?"–":`${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`;
+fetch("dziennik/wpisy.json",{cache:"no-cache"}).then(r=>r.json()).then(list=>{
+  list.sort((a,b)=>b.data.localeCompare(a.data));
+  document.getElementById("diary").innerHTML = list.map(w=>{
+    const s=w.strava;
+    return `<div class="card">
+      <div class="when"><b>${esc(w.tytul)}</b> <small class="muted">· ${fmtDay(w.data+"T12:00:00")}</small></div>
+      ${w.opis?`<div class="meta">${esc(w.opis)}</div>`:""}
+      <div class="ph">${(w.zdjecia||[]).map(z=>`<img src="${esc(z.src)}" alt="${esc(z.alt)}" loading="lazy">`).join("")}</div>
+      ${s?`<div class="stats">
+        <div>Start<b>${esc(s.start)}</b></div>
+        <div>Dystans<b>${r(s.dystans_km,1)} km</b></div>
+        <div>Przewyższenie<b>${r(s.przewyzszenie_m)} m</b></div>
+        <div>Czas ruchu<b>${hm(s.czas_ruchu_min)}</b></div>
+        <div>Temp.<b>${r(s.temp_c,1)}°C</b></div>
+        <div style="align-self:end">📍 Strava · ${esc(s.typ)}</div></div>`:""}
+    </div>`;
+  }).join("") || '<div class="card muted">Brak wpisów.</div>';
+  document.querySelectorAll("#diary img").forEach(i=>i.onclick=()=>{const lb=document.getElementById("lb");lb.querySelector("img").src=i.src;lb.style.display="flex";});
+}).catch(()=>{document.getElementById("diary").innerHTML='<div class="card muted">Nie udało się wczytać dziennika.</div>';});
 </script>
 </body>
 </html>

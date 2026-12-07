@@ -1,0 +1,13 @@
+[
+  {
+    "data": "2026-12-06",
+    "tytul": "Klimczok – morze mgieł o wschodzie",
+    "szczyt": "Klimczok",
+    "opis": "Mgła w dolinach, Skrzyczne nad warstwą.",
+    "zdjecia": [
+      {"src": "dziennik/img/2026-12-06_klimczok_1.jpg", "alt": "Słońce nad morzem mgieł, po prawej Skrzyczne"},
+      {"src": "dziennik/img/2026-12-06_klimczok_2.jpg", "alt": "Oszronione krzewy, w tle mgła w dolinie i Skrzyczne"}
+    ],
+    "strava": {"typ": "wędrówka", "start": "07:17", "dystans_km": 8.03, "przewyzszenie_m": 495, "czas_ruchu_min": 102, "czas_calk_min": 140, "temp_c": -3.3}
+  }
+]
