@@ -4,4 +4,4 @@ Statyczna strona (GitHub Pages) z prognozą morza mgieł i zorzy.
 Dane: Supabase, funkcja `public.mgla_public()` (tylko odczyt, klucz publishable).
 
 ## Dziennik
-Wpisy w `dziennik/wpisy.json`, zdjęcia (max 1600 px, bez EXIF/GPS) w `dziennik/img/`. Statystyki Stravy + trasa obcięta o 800 m z obu końców (bez punktu startu). Pinezka zdjęć: `lat`/`lon`/`npm` przy zdjęciu.
+Wpisy w `dziennik/wpisy.json`, zdjęcia (max 1600 px, bez EXIF/GPS) w `dziennik/img/`. Statystyki i pełna trasa ze Stravy (start w Szczyrku – Krystian zgodził się go pokazać). Pinezka zdjęć: `lat`/`lon`/`npm` przy zdjęciu.
